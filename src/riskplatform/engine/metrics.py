@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+from scipy.stats import norm
 
 
 def portfolio_returns(returns: pd.DataFrame, weights: np.ndarray) -> pd.Series:
@@ -11,7 +12,19 @@ def portfolio_returns(returns: pd.DataFrame, weights: np.ndarray) -> pd.Series:
         raise ValueError("weights must sum to 1")
     return returns @ weights
 
-
+# NOTE: different convention the "alpha" is the confidence lvl  intead of the tail probability in stats.
 def historical_var(port_ret: pd.Series, alpha: float = 0.99) -> float:
     """One-day historical VaR at confidence alpha, as a positive loss fraction."""
     return float(-np.quantile(port_ret, 1 - alpha))
+
+def parametric_var(port_ret: pd.Series, alpha: float = 0.99) -> float:
+    """One-day VaR assuming normally distributed returns."""
+    mu = port_ret.mean()
+    sigma = port_ret.std(ddof=1)
+    return float(-(mu + sigma * norm.ppf(1 - alpha)))
+
+def expected_shortfall(port_ret: pd.Series, alpha: float = 0.99) -> float:
+    """Average loss on days worse than the historical VaR, as a positive fraction."""
+    var = historical_var(port_ret, alpha)
+    tail = port_ret[port_ret <= -var] # days where returns less that -var
+    return float(-tail.mean())
