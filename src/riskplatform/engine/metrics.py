@@ -28,3 +28,13 @@ def expected_shortfall(port_ret: pd.Series, alpha: float = 0.99) -> float:
     var = historical_var(port_ret, alpha)
     tail = port_ret[port_ret <= -var] # days where returns less that -var
     return float(-tail.mean())
+
+def drawdown_series(port_ret: pd.Series) -> pd.Series:
+    """Fractional drawdown from the running peak for each day (<= 0)."""
+    wealth = (1 + port_ret).cumprod()
+    peak = wealth.cummax().clip(lower=1.0)
+    return wealth / peak - 1
+
+def max_drawdown(port_ret: pd.Series) -> float:
+    """Largest peak-to-trough fall, as a positive fraction."""
+    return float(-drawdown_series(port_ret).min())
