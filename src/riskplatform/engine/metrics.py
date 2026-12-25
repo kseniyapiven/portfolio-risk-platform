@@ -38,3 +38,11 @@ def drawdown_series(port_ret: pd.Series) -> pd.Series:
 def max_drawdown(port_ret: pd.Series) -> float:
     """Largest peak-to-trough fall, as a positive fraction."""
     return float(-drawdown_series(port_ret).min())
+
+def risk_contributions(returns: pd.DataFrame, weights: np.ndarray) -> pd.Series:
+    """Each asset's share of portfolio volatility (fractions that sum to 1)."""
+    weights = np.asarray(weights, dtype=float)
+    cov = returns.cov().values
+    marginal = cov @ weights          # (Σw)_i
+    port_var = weights @ marginal     # wᵀΣw
+    return pd.Series(weights * marginal / port_var, index=returns.columns)
