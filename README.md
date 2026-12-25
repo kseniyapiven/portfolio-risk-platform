@@ -2,66 +2,86 @@
 
 A portfolio risk analytics platform.
 
-**Status: work in progress.** The risk engine and its tests are done. Everything under "Roadmap" is not built yet.
+**Status: work in progress.** The risk engine, database, ingestion and validation work and are tested. Everything under "Roadmap" that is unchecked is not built yet.
+
+## Architecture
+
+```
+Yahoo Finance --> ingestion + validation --> PostgreSQL --> data access --> risk engine --> report
+  (yfinance)      src/.../pipeline          (Docker)       src/.../db      src/.../engine
+```
+
 
 ## What works today
 
-A pure-Python risk engine (`src/riskplatform/engine/`) with no web or database code, so it can be reused behind an API later.
-
-- Daily simple returns from price data
-- Portfolio returns from weights (with input validation)
-- Historical VaR and parametric (normal) VaR
-- Expected Shortfall
-- Maximum drawdown and drawdown series
-- Risk contributions per asset (Euler decomposition, sums to 100%)
-- Unit tests (pytest): exact hand-computed cases, plus checks against analytical normal-distribution results
+- **Risk engine** (`src/riskplatform/engine/`): daily simple returns, portfolio returns from weights (with input validation), historical and parametric (normal) VaR, Expected Shortfall, maximum drawdown, and per-asset risk contributions (Euler decomposition, sums to 100%).
+- **Database**: PostgreSQL 16 in Docker Compose. Schema with `assets`, `prices`, `portfolios` and `positions`, using primary keys, foreign keys and CHECK constraints (one price per asset per day, no positions for unknown assets, positive prices).
+- **Ingestion**: downloads adjusted closing prices for 10 US large caps since 2018 and loads them with upserts in a single transaction, so the script is safe to re-run.
+- **Validation** (runs before any data is loaded): missing values and stale data block the load; repeated identical prices and abnormal one-day jumps (above 25%) are logged as warnings for human review. For example, it flagged a +31.5% NVDA move on 2026-11-23, which I checked and which was a genuine market move.
+- **SQL analysis**: a `daily_returns` view and window-function queries for rolling volatility, correlations and the largest daily moves.
+- **Tests** (pytest): hand-computed cases, comparisons with analytical normal-distribution results, and checks for the validation rules.
 
 ## Example output
 
-Equal-weight portfolio of 10 US large caps (AAPL, MSFT, NVDA, JPM, XOM, JNJ, PG, KO, WMT, CAT), daily data since 2018:
+Equal-weight portfolio of 10 US large caps (AAPL, MSFT, NVDA, JPM, XOM, JNJ, PG, KO, WMT, CAT), daily data since 2018, read from PostgreSQL:
 
 | Confidence | Historical VaR | Parametric VaR | Expected Shortfall |
 |-----------|----------------|----------------|--------------------|
 | 95%       | 1.61%          | 1.81%          | 2.73%              |
 | 99%       | 3.12%          | 2.59%          | 4.70%              |
 
-- At 99%, the normal model understates VaR by about 17% compared with the historical estimate.
-- Max drawdown over the period: 30.4% (trough on 2020-03-23).
+- At 99%, the normal model understates VaR compared with the historical estimate: a fat-tail effect.
+- Maximum drawdown over the period: 30.4% (trough on 2020-03-23).
 
-## Conventions
+## Conventions and limitations
 
-- `alpha` is the **confidence level** (0.99 means 99% VaR); VaR and ES are reported as positive loss fractions.
+- `alpha` is the **confidence level** (0.99 means 99% VaR); VaR and ES are positive loss fractions.
 - Simple (not log) returns, because portfolio returns are exact weighted sums of simple returns.
-- Weights are assumed constant (daily rebalancing).
-- One-day horizon, no scaling to longer horizons yet.
+- Positions are stored as weights, assumed constant (daily rebalancing). A real system would store quantities.
+- One-day horizon; no scaling to longer horizons yet.
+- Prices come from Yahoo Finance via `yfinance`, which is unofficial: fine for prototyping, not for production.
+- Ingestion is run manually for now; scheduling is on the roadmap.
 
 ## Run it
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+git clone https://github.com/YOUR-USERNAME/portfolio-risk-platform.git
+cd portfolio-risk-platform
+python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-python scripts/download_prices.py
-python scripts/try_es.py
+
+cp .env.example .env            # then edit .env and set a password
+docker compose up -d            # start PostgreSQL
+docker compose exec -T db psql -U riskuser -d riskdb < sql/schema.sql
+docker compose exec -T db psql -U riskuser -d riskdb < sql/views.sql
+
+python scripts/ingest.py        # download, validate and load prices
+python scripts/risk_report.py   # risk metrics for the stored portfolio
 pytest
 ```
 
-Prices come from Yahoo Finance via `yfinance`.
-
 ## Roadmap
 
+- [x] Risk engine with unit tests
+- [x] PostgreSQL schema via Docker Compose
+- [x] Idempotent ingestion with data validation
+- [x] SQL analysis (views, window functions)
+- [ ] Plotly charts (growth, rolling volatility, drawdown, correlations)
 - [ ] `RiskModel` interface so new models can be plugged in
-- [ ] PostgreSQL schema (assets, prices, portfolios, positions) via Docker
-- [ ] Automated daily market-data ingestion with validation checks
+- [ ] Rolling-window VaR and historical stress testing
+- [ ] Scheduled daily ingestion
 - [ ] FastAPI service exposing risk endpoints
-- [ ] Historical stress testing
-- [ ] Web frontend with Plotly charts
-- [ ] Docker Compose to run everything with one command
+- [ ] Web frontend
+- [ ] Docker Compose for the whole stack
 
 ## Project layout
 
 ```
-src/riskplatform/engine/   # returns and risk metrics (pure math)
-scripts/                   # data download and demo scripts
-tests/                     # pytest unit tests
+src/riskplatform/engine/     # returns and risk metrics (pure math)
+src/riskplatform/db/         # connection and data-access queries
+src/riskplatform/pipeline/   # ingestion and validation
+sql/                         # schema, views, analysis queries
+scripts/                     # ingestion, risk report, exploratory scripts
+tests/                       # pytest unit tests
+docker-compose.yml           # PostgreSQL
 ```
