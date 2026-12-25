@@ -12,6 +12,9 @@ dependencies = [
     "pandas",
     "scipy",
     "yfinance",
+    "sqlalchemy",
+    "psycopg[binary]",
+    "python-dotenv",
 ]
 
 [project.optional-dependencies]
