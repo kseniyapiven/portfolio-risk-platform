@@ -3,6 +3,11 @@ import yfinance as yf
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 
+import logging
+from riskplatform.pipeline.validate import DataValidationError, validate_prices
+
+logger = logging.getLogger(__name__)
+
 DEFAULT_TICKERS = ["AAPL", "MSFT", "NVDA", "JPM", "XOM", "JNJ", "PG", "KO", "WMT", "CAT"]
 
 
@@ -56,9 +61,25 @@ def upsert_prices(conn: Connection, long: pd.DataFrame, ticker_to_id: dict[str, 
     return len(records)
 
 
+# def ingest(engine: Engine, tickers: list[str] = DEFAULT_TICKERS, start: str = "2018-01-01") -> int:
+#     """Download prices and load them into Postgres. Safe to run repeatedly."""
+#     prices = download_prices(tickers, start)
+#     long = to_long(prices)
+#     with engine.begin() as conn:  # one transaction: all or nothing
+#         ids = upsert_assets(conn, list(prices.columns))
+#         return upsert_prices(conn, long, ids)
+
 def ingest(engine: Engine, tickers: list[str] = DEFAULT_TICKERS, start: str = "2018-01-01") -> int:
-    """Download prices and load them into Postgres. Safe to run repeatedly."""
+    """Download, validate, and load prices into Postgres. Safe to run repeatedly."""
     prices = download_prices(tickers, start)
+
+    issues = validate_prices(prices)
+    for issue in issues:
+        logger.warning("%s", issue) if issue.severity == "warning" else logger.error("%s", issue)
+    errors = [i for i in issues if i.severity == "error"]
+    if errors:
+        raise DataValidationError(f"{len(errors)} validation error(s); nothing was loaded")
+
     long = to_long(prices)
     with engine.begin() as conn:  # one transaction: all or nothing
         ids = upsert_assets(conn, list(prices.columns))
