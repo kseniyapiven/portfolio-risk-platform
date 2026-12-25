@@ -14,10 +14,10 @@ Yahoo Finance --> ingestion + validation --> PostgreSQL --> data access --> risk
 
 ## What works today
 
-- **Risk engine** (`src/riskplatform/engine/`): daily simple returns, portfolio returns from weights (with input validation), historical and parametric (normal) VaR, Expected Shortfall, maximum drawdown, and per-asset risk contributions (Euler decomposition, sums to 100%).
+- **Risk engine** (`src/riskplatform/engine/`): daily simple returns, portfolio returns from weights (with input validation), historical and parametric (normal) VaR, Expected Shortfall, maximum drawdown, and per-asset risk contributions.
 - **Database**: PostgreSQL 16 in Docker Compose. Schema with `assets`, `prices`, `portfolios` and `positions`, using primary keys, foreign keys and CHECK constraints (one price per asset per day, no positions for unknown assets, positive prices).
 - **Ingestion**: downloads adjusted closing prices for 10 US large caps since 2018 and loads them with upserts in a single transaction, so the script is safe to re-run.
-- **Validation** (runs before any data is loaded): missing values and stale data block the load; repeated identical prices and abnormal one-day jumps (above 25%) are logged as warnings for human review. For example, it flagged a +31.5% NVDA move on 2026-11-23, which I checked and which was a genuine market move.
+- **Validation** (runs before any data is loaded): missing values and stale data block the load; repeated identical prices and abnormal one-day jumps (above 25%) are logged as warnings for human review. For example, it flagged a +31.5% NVDA move on 2026-11-23, which I checked and which was indeed a market move.
 - **SQL analysis**: a `daily_returns` view and window-function queries for rolling volatility, correlations and the largest daily moves.
 - **Tests** (pytest): hand-computed cases, comparisons with analytical normal-distribution results, and checks for the validation rules.
 
@@ -30,16 +30,16 @@ Equal-weight portfolio of 10 US large caps (AAPL, MSFT, NVDA, JPM, XOM, JNJ, PG,
 | 95%       | 1.61%          | 1.81%          | 2.73%              |
 | 99%       | 3.12%          | 2.59%          | 4.70%              |
 
-- At 99%, the normal model understates VaR compared with the historical estimate: a fat-tail effect.
+- At 99%, the normal model understates VaR compared with the historical estimate.
 - Maximum drawdown over the period: 30.4% (trough on 2020-03-23).
 
 ## Conventions and limitations
 
 - `alpha` is the **confidence level** (0.99 means 99% VaR); VaR and ES are positive loss fractions.
 - Simple (not log) returns, because portfolio returns are exact weighted sums of simple returns.
-- Positions are stored as weights, assumed constant (daily rebalancing). A real system would store quantities.
+- Positions are stored as weights, assumed constant (daily rebalancing).
 - One-day horizon; no scaling to longer horizons yet.
-- Prices come from Yahoo Finance via `yfinance`, which is unofficial: fine for prototyping, not for production.
+- Prices come from Yahoo Finance via `yfinance`.
 - Ingestion is run manually for now; scheduling is on the roadmap.
 
 ## Run it
@@ -77,7 +77,7 @@ pytest
 ## Project layout
 
 ```
-src/riskplatform/engine/     # returns and risk metrics (pure math)
+src/riskplatform/engine/     # returns and risk metrics
 src/riskplatform/db/         # connection and data-access queries
 src/riskplatform/pipeline/   # ingestion and validation
 sql/                         # schema, views, analysis queries
