@@ -15,6 +15,7 @@ dependencies = [
     "sqlalchemy",
     "psycopg[binary]",
     "python-dotenv",
+    "plotly",
 ]
 
 [project.optional-dependencies]
