@@ -20,6 +20,7 @@ Yahoo Finance --> ingestion + validation --> PostgreSQL --> data access --> risk
 - **Validation** (runs before any data is loaded): missing values and stale data block the load; repeated identical prices and abnormal one-day jumps (above 25%) are logged as warnings for human review. For example, it flagged a +31.5% NVDA move on 2026-11-23, which I checked and which was indeed a market move.
 - **SQL analysis**: a `daily_returns` view and window-function queries for rolling volatility, correlations and the largest daily moves.
 - **Tests** (pytest): hand-computed cases, comparisons with analytical normal-distribution results, and checks for the validation rules.
+- **Charts** (Plotly): growth of 100 invested, rolling volatility, portfolio drawdown and a correlation heatmap, generated from the database.
 
 ## Example output
 
@@ -32,6 +33,11 @@ Equal-weight portfolio of 10 US large caps (AAPL, MSFT, NVDA, JPM, XOM, JNJ, PG,
 
 - At 99%, the normal model understates VaR compared with the historical estimate.
 - Maximum drawdown over the period: 30.4% (trough on 2020-03-23).
+
+![Portfolio drawdown](docs/img/drawdown.png)
+![Growth](docs/img/growth.png)
+![Correlation heatmap](docs/img/returns_corr_heatmap.png)
+![Volatility](docs/img/volatility.png)
 
 ## Conventions and limitations
 
@@ -57,6 +63,7 @@ docker compose exec -T db psql -U riskuser -d riskdb < sql/views.sql
 
 python scripts/ingest.py        # download, validate and load prices
 python scripts/risk_report.py   # risk metrics for the stored portfolio
+python scripts/make_charts.py   # interactive plotly charts written to output/
 pytest
 ```
 
@@ -66,7 +73,7 @@ pytest
 - [x] PostgreSQL schema via Docker Compose
 - [x] Idempotent ingestion with data validation
 - [x] SQL analysis (views, window functions)
-- [ ] Plotly charts (growth, rolling volatility, drawdown, correlations)
+- [x] Plotly charts (growth, rolling volatility, drawdown, correlations)
 - [ ] `RiskModel` interface so new models can be plugged in
 - [ ] Rolling-window VaR and historical stress testing
 - [ ] Scheduled daily ingestion
