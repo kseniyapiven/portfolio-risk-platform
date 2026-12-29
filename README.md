@@ -37,7 +37,7 @@ Equal-weight portfolio of 10 US large caps (AAPL, MSFT, NVDA, JPM, XOM, JNJ, PG,
 ![Portfolio drawdown](docs/img/drawdown.png)
 ![Growth](docs/img/growth.png)
 ![Correlation heatmap](docs/img/returns_corr_heatmap.png)
-![Volatility](docs/img/voltality.png)
+![Volatility](docs/img/volatility.png)
 
 ## Conventions and limitations
 
