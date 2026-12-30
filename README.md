@@ -1,9 +1,21 @@
 # Portfolio Risk Platform
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-Scientific%20Computing-013243?logo=numpy)
+![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?logo=pandas)
+![SciPy](https://img.shields.io/badge/SciPy-Scientific%20Computing-8CAAE6?logo=scipy)
+![yfinance](https://img.shields.io/badge/yfinance-Market%20Data-purple)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-ORM-D71F00?logo=sqlalchemy)
+![Psycopg](https://img.shields.io/badge/Psycopg-PostgreSQL%20Driver-336791)
+![Docker](https://img.shields.io/badge/Docker-Database%20Container-2496ED?logo=docker&logoColor=white)
+![Google Gemini](https://img.shields.io/badge/Google%20Gemini-AI%20Assistant-8E75B2?logo=googlegemini&logoColor=white)
+![Plotly](https://img.shields.io/badge/Plotly-Visualization-3F4F75?logo=plotly)
+![pytest](https://img.shields.io/badge/pytest-Testing-0A9EDC?logo=pytest)
 
 A portfolio risk analytics platform.
 
 **Status: work in progress.** The risk engine, database, ingestion and validation work and are tested. Everything under "Roadmap" that is unchecked is not built yet. 
-Also, in the process or building an LLM assistant that answers portfolio risk questions through tool calls to a tested Python/SQL risk engine and retrieves data from other sources (e.g. news headlines etc.). The LLM does not independently calculate or estimate financial risk metrics. All numerical results are obtained through predefined Python functions, ensuring that answers are grounded in the portfolio data and existing risk engine.
+In the process or building an LLM assistant that answers portfolio risk questions through tool calls to a tested Python/SQL risk engine and retrieves data from other sources (e.g. news headlines etc.). The LLM does not independently calculate or estimate financial risk metrics. All numerical results are obtained through predefined Python functions, ensuring that answers are grounded in the portfolio data and existing risk engine.
 
 ## Architecture
 
@@ -58,7 +70,7 @@ Equal-weight portfolio of 10 US large caps (AAPL, MSFT, NVDA, JPM, XOM, JNJ, PG,
 The assistant can answer natural-language questions about portfolio risk
 directly from the command line.
 
-**Example:**
+**Example 1:**
 
 ```bash
 python src/riskplatform/copilot/assistant.py "What is the 99% VaR?"
@@ -67,19 +79,33 @@ python src/riskplatform/copilot/assistant.py "What is the 99% VaR?"
 **Output:**
 
 ```text
-The 99% one-day historical VaR is 3.12% (0.03118) 
-and the parametric VaR is 2.59% (0.02587)
+The 99% one-day historical VaR is 3.12% (0.03118) and the parametric VaR is 2.59% (0.02587)
 for the period from 2018-01-03 to 2026-12-30.
 
-These figures are obtained via a one-day horizon model
-using historical and parametric methods.
+These figures are obtained via a one-day horizon model using historical and parametric methods.
 
 Tools used: [('get_var', {'confidence': 0.99})]
 ```
 
+**Example 2:**
+
+```bash
+python src/riskplatform/copilot/assistant.py "Which stock contributes most to portfolio risk?"
+```
+
+**Output:**
+
+```text
+Based on the risk contribution analysis of the portfolio (covering the period from 2018-01-03 to 2026-12-30 via the `get_risk_contributions` tool), 
+the stock that contributes the most to portfolio risk is **NVDA**, with a risk contribution of **0.192727** (or approximately 19.27%). 
+
+Tools used: [('get_risk_contributions', {})]
+```
+
+
 ## Conventions and limitations
 
-- `alpha` is the **confidence level** (0.99 means 99% VaR); VaR and ES are positive loss fractions.
+- `alpha` is the confidence level (0.99 means 99% VaR); VaR and ES are positive loss fractions.
 - Simple (not log) returns, because portfolio returns are exact weighted sums of simple returns.
 - Positions are stored as weights, assumed constant (daily rebalancing).
 - One-day horizon; no scaling to longer horizons yet.
