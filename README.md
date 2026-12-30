@@ -53,6 +53,30 @@ Equal-weight portfolio of 10 US large caps (AAPL, MSFT, NVDA, JPM, XOM, JNJ, PG,
 ![Correlation heatmap](docs/img/returns_corr_heatmap.png)
 ![Volatility](docs/img/volatility.png)
 
+### AI Assistant – Example Interaction
+
+The assistant can answer natural-language questions about portfolio risk
+directly from the command line.
+
+**Example:**
+
+```bash
+python src/riskplatform/copilot/assistant.py "What is the 99% VaR?"
+```
+
+**Output:**
+
+```text
+The 99% one-day historical VaR is 3.12% (0.03118) 
+and the parametric VaR is 2.59% (0.02587)
+for the period from 2018-01-03 to 2026-12-30.
+
+These figures are obtained via a one-day horizon model
+using historical and parametric methods.
+
+Tools used: [('get_var', {'confidence': 0.99})]
+```
+
 ## Conventions and limitations
 
 - `alpha` is the **confidence level** (0.99 means 99% VaR); VaR and ES are positive loss fractions.
