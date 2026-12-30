@@ -2,15 +2,23 @@
 
 A portfolio risk analytics platform.
 
-**Status: work in progress.** The risk engine, database, ingestion and validation work and are tested. Everything under "Roadmap" that is unchecked is not built yet.
+**Status: work in progress.** The risk engine, database, ingestion and validation work and are tested. Everything under "Roadmap" that is unchecked is not built yet. 
+Also, in the process or building an LLM assistant that answers portfolio risk questions through tool calls to a tested Python/SQL risk engine and retrieves data from other sources (e.g. news headlines etc.). The LLM does not independently calculate or estimate financial risk metrics. All numerical results are obtained through predefined Python functions, ensuring that answers are grounded in the portfolio data and existing risk engine.
 
 ## Architecture
+
+### Risk reporting
 
 ```
 Yahoo Finance --> ingestion + validation --> PostgreSQL --> data access --> risk engine --> report
   (yfinance)      src/.../pipeline          (Docker)       src/.../db      src/.../engine
 ```
 
+### AI assistant
+```
+User question --> Gemini API --> function calling --> data access --> risk engine --> tool results --> Gemini response
+                (Google GenAI)   (tool selection)    src/.../copilot  src/.../engine                   (natural language)
+```
 
 ## What works today
 
@@ -21,6 +29,12 @@ Yahoo Finance --> ingestion + validation --> PostgreSQL --> data access --> risk
 - **SQL analysis**: a `daily_returns` view and window-function queries for rolling volatility, correlations and the largest daily moves.
 - **Tests** (pytest): hand-computed cases, comparisons with analytical normal-distribution results, and checks for the validation rules.
 - **Charts** (Plotly): growth of 100 invested, rolling volatility, portfolio drawdown and a correlation heatmap, generated from the database.
+- **AI assistant** (Gemini-powered): a simple conversational assistant that answers natural-language questions about portfolio risk. More progress on this below.
+
+### AI Portfolio Risk Assistant
+- Implemented function calling to connect the LLM with predefined Python functions for VaR, Expected Shortfall, maximum drawdown and asset-level risk contributions.
+- Retrieves portfolio weights and historical prices from PostgreSQL to provide data-backed answers.
+- Includes an evaluation mode (--eval) with test questions to check tool selection and prevent unsupported answers.
 
 ## Example output
 
@@ -65,6 +79,8 @@ python scripts/ingest.py        # download, validate and load prices
 python scripts/risk_report.py   # risk metrics for the stored portfolio
 python scripts/make_charts.py   # interactive plotly charts written to output/
 pytest
+
+python src/riskplatform/copilot/assistant.py "What is the 99% VaR?"   # use Gemini-powered AI assistant to answer portfolio questions
 ```
 
 ## Roadmap
@@ -74,12 +90,15 @@ pytest
 - [x] Idempotent ingestion with data validation
 - [x] SQL analysis (views, window functions)
 - [x] Plotly charts (growth, rolling volatility, drawdown, correlations)
+- [x] Copilot using LLM API (Gemini)
 - [ ] `RiskModel` interface so new models can be plugged in
 - [ ] Rolling-window VaR and historical stress testing
 - [ ] Scheduled daily ingestion
 - [ ] FastAPI service exposing risk endpoints
+- [ ] News headlines with citations retrieval 
 - [ ] Web frontend
 - [ ] Docker Compose for the whole stack
+
 
 ## Project layout
 
@@ -87,6 +106,7 @@ pytest
 src/riskplatform/engine/     # returns and risk metrics
 src/riskplatform/db/         # connection and data-access queries
 src/riskplatform/pipeline/   # ingestion and validation
+src/riskplatform/copilot     # AI assistant
 sql/                         # schema, views, analysis queries
 scripts/                     # ingestion, risk report, exploratory scripts
 tests/                       # pytest unit tests
