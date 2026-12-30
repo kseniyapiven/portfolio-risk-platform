@@ -16,6 +16,8 @@ dependencies = [
     "psycopg[binary]",
     "python-dotenv",
     "plotly",
+    "google-genai",
+    "cryptography<49; sys_platform == 'darwin' and platform_machine == 'x86_64'",
 ]
 
 [project.optional-dependencies]
