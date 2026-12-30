@@ -1,10 +1,8 @@
 
 """Foundation portfolio risk copilot
 
-Setup:  pip install google-genai python-dotenv numpy
-        put GEMINI_API_KEY=... in .env   (never commit it)
-Run:    python assistant.py "What is the 99% VaR?"
-Test:   python assitant.py --eval
+Run:    python -m riskplatform.copilot.assistant "What is the 99% VaR?"
+Test:   python -m riskplatform.copilot.assistant --eval
 """
 import sys
 from dotenv import load_dotenv
